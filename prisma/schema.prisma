@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // No URL here - managed by prisma.config.ts
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+  RECEPTIONIST
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  password     String
+  role         Role          @default(RECEPTIONIST)
+  appointments Appointment[] @relation("DoctorAppointments")
+}
+
+model Patient {
+  id             String         @id @default(cuid())
+  name           String
+  age            Int
+  gender         String
+  phone          String
+  email          String         @unique
+  address        String?
+  bloodType      String
+  medicalHistory String?        @db.Text
+  allergies      String?        @db.Text
+  appointments   Appointment[]
+  prescriptions  Prescription[]
+  bills          Bill[]
+}
+
+model Appointment {
+  id                String        @id @default(cuid())
+  patient           Patient       @relation(fields: [patientId], references: [id])
+  patientId         String
+  doctor            User?         @relation("DoctorAppointments", fields: [doctorId], references: [id])
+  doctorId          String?
+  date              String
+  time              String
+  type              String
+  status            String
+  createdAt         DateTime      @default(now())
+  parentId          String?
+  parentAppointment Appointment?  @relation("FollowUp", fields: [parentId], references: [id])
+  followUps         Appointment[] @relation("FollowUp")
+}
+
+model Prescription {
+  id          String   @id @default(cuid())
+  date        String
+  diagnosis   String
+  medicines   Json
+  notes       String?  @db.Text
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id])
+}
+
+model Bill {
+  id              String   @id @default(cuid())
+  date            String
+  consultationFee Float
+  tax             Float
+  total           Float
+  status          String
+  patientId       String
+  patient         Patient  @relation(fields: [patientId], references: [id])
+}
